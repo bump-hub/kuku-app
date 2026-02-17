@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>九九練習アプリ</title>
+    <!-- Google Fonts: Zen Maru Gothic (Rounded) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FFFACD; /* Light Lemon Chiffon */
+            --text-color: #333;
+            --primary-color: #FF6B6B;
+            --secondary-color: #4ECDC4;
+            --accent-color: #FFE66D;
+            --font-main: 'Zen Maru Gothic', sans-serif;
+            --btn-size: 80px;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none; /* Prevent selection for app-like feel */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden; /* Prevent scrolling if possible */
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Start Screen */
+        h1 {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .btn-start, .btn-retry {
+            font-family: var(--font-main);
+            font-size: 2rem;
+            padding: 15px 40px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #2A9D8F;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-start:active, .btn-retry:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #2A9D8F;
+        }
+
+        /* Game Screen */
+        .timer-bar {
+            width: 100%;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .problem-display {
+            font-size: 5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .answer-box {
+            min-width: 120px;
+            height: 80px; /* Force height to prevent layout shift */
+            border-bottom: 4px solid var(--text-color);
+            display: inline-block;
+            text-align: center;
+            line-height: 80px; /* Center vertical */
+            color: var(--primary-color);
+        }
+
+        /* Keypad */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .key {
+            font-family: var(--font-main);
+            font-size: 2rem;
+            height: var(--btn-size);
+            border: none;
+            border-radius: 20px;
+            background-color: white;
+            box-shadow: 0 4px 0 #ccc;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            color: var(--text-color);
+        }
+
+        .key:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #ccc;
+        }
+
+        .key-enter {
+            background-color: var(--secondary-color);
+            color: white;
+            box-shadow: 0 4px 0 #2A9D8F;
+        }
+
+        .key-enter:active {
+            box-shadow: 0 0 0 #2A9D8F;
+        }
+
+        .key-delete {
+            background-color: #FFBCBC; /* Light red */
+            color: #D32F2F;
+            box-shadow: 0 4px 0 #EF9A9A;
+            font-size: 1.5rem;
+        }
+
+        .key-delete:active {
+             box-shadow: 0 0 0 #EF9A9A;
+        }
+
+        /* Feedback Overlay */
+        .feedback-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Let clicks pass through if needed, though usually blocking is fine */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.5);
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .feedback-icon {
+            font-size: 15rem;
+            font-weight: bold;
+        }
+
+        .feedback-correct {
+            color: #FF5252; /* Red circle */
+        }
+
+        .feedback-incorrect {
+            color: #448AFF; /* Blue cross */
+        }
+
+        /* Result Screen */
+        .result-score {
+            font-size: 4rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 30px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen active">
+            <h1>九九練習アプリ</h1>
+            <p style="font-size: 1.5rem;">90秒でいくつできるかな？</p>
+            <button class="btn-start" onclick="startGame()">スタート！</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="screen">
+            <div class="timer-bar">のこり <span id="timer">90</span> 秒</div>
+            
+            <div class="problem-display">
+                <span id="problem-text">7 × 8 = </span>
+                <span id="answer-box" class="answer-box">?</span>
+            </div>
+
+            <div class="keypad">
+                <button class="key" onclick="handleInput('7')">7</button>
+                <button class="key" onclick="handleInput('8')">8</button>
+                <button class="key" onclick="handleInput('9')">9</button>
+                
+                <button class="key" onclick="handleInput('4')">4</button>
+                <button class="key" onclick="handleInput('5')">5</button>
+                <button class="key" onclick="handleInput('6')">6</button>
+                
+                <button class="key" onclick="handleInput('1')">1</button>
+                <button class="key" onclick="handleInput('2')">2</button>
+                <button class="key" onclick="handleInput('3')">3</button>
+                
+                <button class="key" onclick="handleInput('0')">0</button>
+                <button class="key key-delete" onclick="handleDelete()">けす</button>
+                <button class="key key-enter" onclick="checkAnswer()">決定</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="screen">
+            <h1>おしまい！</h1>
+            <div class="result-score">
+                正解数: <span id="final-score">0</span>
+            </div>
+            <button class="btn-retry" onclick="startGame()">もういちど遊ぶ</button>
+        </div>
+    </div>
+
+    <!-- Feedback Overlay -->
+    <div id="feedback-overlay" class="feedback-overlay" style="display: none;">
+        <div id="feedback-icon" class="feedback-icon"></div>
+    </div>
+
+    <script>
+        // Game State
+        let timer = 90;
+        let score = 0;
+        let currentProblem = {};
+        let currentInput = "";
+        let timerInterval = null;
+        let isProcessing = false; // To prevent input during feedback
+
+        // Audio could be added here later
+
+        /* --- Navigation & Setup --- */
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startGame() {
+            score = 0;
+            timer = 90;
+            currentInput = "";
+            isProcessing = false;
+
+            document.getElementById('timer').textContent = timer;
+            showScreen('game-screen');
+            generateProblem();
+            
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timer--;
+                document.getElementById('timer').textContent = timer;
+                if (timer <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            document.getElementById('final-score').textContent = score;
+            showScreen('result-screen');
+        }
+
+        /* --- Game Logic --- */
+        function generateProblem() {
+            const a = Math.floor(Math.random() * 9) + 1; // 1-9
+            const b = Math.floor(Math.random() * 9) + 1; // 1-9
+            currentProblem = {
+                a: a,
+                b: b,
+                answer: a * b
+            };
+            
+            document.getElementById('problem-text').textContent = `${a} × ${b} = `;
+            updateInputDisplay();
+        }
+
+        function updateInputDisplay(text = null) {
+            const display = document.getElementById('answer-box');
+            // If text is provided, show it (e.g. "?"). Otherwise show currentInput
+            if (text !== null) {
+                display.textContent = text;
+            } else {
+                display.textContent = currentInput === "" ? "?" : currentInput;
+            }
+        }
+
+        function handleInput(numStr) {
+            if (isProcessing) return;
+            if (currentInput.length >= 2) return; // Prevent too many digits (max 81, so 2 digits is enough)
+            
+            currentInput += numStr;
+            updateInputDisplay();
+        }
+
+        function handleDelete() {
+            if (isProcessing) return;
+            currentInput = currentInput.slice(0, -1);
+            updateInputDisplay();
+        }
+
+        function checkAnswer() {
+            if (isProcessing) return;
+            if (currentInput === "") return;
+
+            const userVal = parseInt(currentInput, 10);
+            
+            if (userVal === currentProblem.answer) {
+                // Correct
+                showFeedback(true);
+                score++;
+            } else {
+                // Incorrect
+                showFeedback(false);
+            }
+        }
+
+        function showFeedback(isCorrect) {
+            isProcessing = true;
+            const overlay = document.getElementById('feedback-overlay');
+            const icon = document.getElementById('feedback-icon');
+
+            overlay.style.display = 'flex';
+            // Trigger reflow to ensure transition works if we were to fade it
+            overlay.style.opacity = '1';
+
+            if (isCorrect) {
+                icon.textContent = '○'; // Large circle
+                icon.className = 'feedback-icon feedback-correct';
+                
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    isProcessing = false;
+                    currentInput = "";
+                    generateProblem();
+                }, 1000);
+            } else {
+                icon.textContent = '×'; // Large cross
+                icon.className = 'feedback-icon feedback-incorrect';
+
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                    isProcessing = false;
+                    currentInput = ""; // Clear input on mistake
+                    updateInputDisplay();
+                }, 1000);
+            }
+        }
+
+        /* --- Keyboard Support --- */
+        document.addEventListener('keydown', (e) => {
+            const screen = document.getElementById('game-screen');
+            if (!screen.classList.contains('active')) {
+                // Allow Enter loop for restarting
+                if (e.key === 'Enter' && document.getElementById('result-screen').classList.contains('active')) {
+                    startGame();
+                } else if (e.key === 'Enter' && document.getElementById('start-screen').classList.contains('active')) {
+                    startGame();
+                }
+                return;
+            }
+
+            if (e.key >= '0' && e.key <= '9') {
+                handleInput(e.key);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                handleDelete();
+            } else if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+    </script>
+</body>
+</html>
